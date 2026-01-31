@@ -48,16 +48,21 @@ export class ProductsService {
   
   }
 
-  findAll(paginationDto: PaginationDto) {
+  async findAll(paginationDto: PaginationDto) {
 
     const { limit = 10, offset = 0 } = paginationDto;
 
-    const products = this.productRepository.find({
+    const products = await this.productRepository.find({
       take: limit,
       skip: offset,
-      // TODO: relations
+      relations: {
+        images: true,
+      }
     });
-    return products;
+    return products.map( product => ({
+      ...product,
+      images: product.images.map( img => img.url)
+    }));
   }
 
   async findOne(term: string) {
@@ -67,12 +72,14 @@ export class ProductsService {
     if (isUUID(term)) {
       product = await this.productRepository.findOneBy({ id: term });
     } else {
-      const queryBuilder = this.productRepository.createQueryBuilder();
+      const queryBuilder = this.productRepository.createQueryBuilder('prod');
       product = await queryBuilder
         .where('UPPER(title) =:title or slug =:slug', {
           title: term.toUpperCase(),
           slug: term.toLowerCase(),
-        }).getOne();
+        })
+        .leftJoinAndSelect('prod.images', 'prodImages')
+        .getOne();
     }
 
     if(!product) {
@@ -80,7 +87,14 @@ export class ProductsService {
     }
   
     return product;
-  
+  }
+
+  async findOnePlain ( term: string) {
+    const { images = [], ...rest } = await this.findOne( term );
+    return {
+      ...rest,
+      images: images.map( image => image.url)
+    }
   }
 
   async update(id: string, updateProductDto: UpdateProductDto) {
@@ -106,10 +120,8 @@ export class ProductsService {
   }
 
   async   remove(id: string) {
-
     const product = await this.findOne(id);
     await this.productRepository.remove(product);
-
   }
 
   private handleDBExceptions(error: any) {
