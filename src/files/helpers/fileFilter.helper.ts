@@ -1,6 +1,6 @@
 
 
-export const fielFilter = (req: Express.Request, file: Express.Multer.File, callback: Function ) => {
+export const fileFilter = (req: Express.Request, file: Express.Multer.File, callback: Function ) => {
 
   // validates that file exist the false in cb is to not accept the file
   if (!file) return callback(new Error('File is empty'), false);

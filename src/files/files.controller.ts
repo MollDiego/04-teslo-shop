@@ -1,8 +1,8 @@
 import { BadRequestException, Controller, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FilesService } from './files.service';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { fielFilter } from './helpers/fileFilter.helper';
 import { diskStorage } from 'multer';
+import { fileFilter, fileNamer } from './helpers';
 
 @Controller('files')
 export class FilesController {
@@ -10,10 +10,11 @@ export class FilesController {
 
   @Post('product')
   @UseInterceptors( FileInterceptor('file', {
-    fileFilter: fielFilter,
+    fileFilter: fileFilter,
     // limits: { fieldSize: 1000 }
     storage: diskStorage({
-      destination: './static/uploads'
+      destination: './static/products',
+      filename: fileNamer
     })
   }) )
   uploadProductImage(
