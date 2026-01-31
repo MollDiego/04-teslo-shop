@@ -112,14 +112,42 @@ export class ProductsService {
 
     // Create query runner
     const queryRunner = this.dataSource.createQueryRunner();
-    
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
 
     try {
 
-      await this.productRepository.save(product);
-      return product;
+      if ( images ) {
+        // con esto borramos las imagenes anteriors (puede fallar)
+        await queryRunner.manager.delete( ProductImage, { product: { id }});
+
+        // aca no impacta todavia en la base de datos
+        product.images = images.map(
+          image => this.productImageRepository.create({ url: image })
+        )
+      } else {
+        // ???
+        // productImages ???
+      }
+
+      // aca guardamos el producto (puede fallar)
+      await queryRunner.manager.save( product );
+      // await this.productRepository.save(product);
+
+      // aca una vez que se ejecutan bien las dos transacciones se hace el commit a la DB
+      await queryRunner.commitTransaction();
+      // acá se livera el queryRunner
+      await queryRunner.release();
+
+      return this.findOnePlain( id );
 
     } catch (error) {
+
+      // acá llegamos porque una o las transacciones fallaron por eso se hace un rollback y no se guarda en DB
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+
+
       this.handleDBExceptions(error);
     }
 
