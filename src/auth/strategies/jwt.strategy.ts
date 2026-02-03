@@ -29,11 +29,13 @@ export class JwtStrategy extends PassportStrategy( Strategy) {
 
     const user = await this.userRepository.findOneBy({email});
 
-    if(!user) 
+    if(!user) {
       throw new UnauthorizedException('Token not valid');
+    }
 
-    if(!user.isActive)
+    if(!user.isActive) {
       throw new UnauthorizedException('User is inactive, talk with an admin');
+    }
 
     return user;
   }

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, InternalServerErrorException, UnauthorizedException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 
@@ -6,6 +7,7 @@ import * as bcrypt from 'bcrypt';
 
 import { User } from './entities/user.entity';
 import { CreateUserDto, LoginUserDto } from './dto';
+import { JwtPayload } from './interfaces/jwt-payload.interfaces';
 
 
 @Injectable()
@@ -13,7 +15,9 @@ export class AuthService {
 
   constructor(
     @InjectRepository(User)
-    private readonly userRepository: Repository<User>
+    private readonly userRepository: Repository<User>,
+
+    private readonly jwtService: JwtService,
   ) {}
 
   async create(createUserDto: CreateUserDto) {
@@ -30,8 +34,10 @@ export class AuthService {
 
       delete user.password;
 
-      return user;
-      // TODO: return access JWT
+      return {
+        ...user,
+        token: this.getJwtToken({ email: user.email })
+      };
 
     } catch (error) {
 
@@ -42,23 +48,33 @@ export class AuthService {
 
   async login(loginUserDto: LoginUserDto) {
 
-   const { password, email } = loginUserDto;
+    const { password, email } = loginUserDto;
 
-   const user = await this.userRepository.findOne({
-    where: { email },
-    select: { email: true, password: true}
-   })
+    const user = await this.userRepository.findOne({
+      where: { email },
+      select: { email: true, password: true}
+    })
 
-   if(!user) {
-    throw new UnauthorizedException('Credentials are not valid (email)')
-   }
+    if(!user) {
+      throw new UnauthorizedException('Credentials are not valid (email)')
+    }
 
-   if(!bcrypt.compareSync(password, user.password)) {
-    throw new UnauthorizedException('Credentials are not valid (password)')
-   }
+    if(!bcrypt.compareSync(password, user.password)) {
+      throw new UnauthorizedException('Credentials are not valid (password)')
+    }
 
-   return user;
-   // TODO: return access JWT
+    return {
+      ...user,
+      token: this.getJwtToken({ email: user.email })
+    };
+  }
+
+  private getJwtToken(payload: JwtPayload) {
+
+    const token = this.jwtService.sign(payload);
+
+    return token;
+
   }
 
   private handleDBErrors(error: any): never {

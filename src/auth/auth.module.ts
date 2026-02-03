@@ -26,7 +26,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
         // console.log('JWT Secret', configService.get('JWT_SECRET'))
         // console.log('JWT SECRET', process.env.JWT_SECRET)
         return {
-          cret: configService.get('JWT_SECRET'),
+          secret: configService.get('JWT_SECRET'),
           signOptions: {
             expiresIn: '2h'
           },
